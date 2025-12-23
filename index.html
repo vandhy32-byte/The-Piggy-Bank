@@ -1,0 +1,87 @@
+<script>
+let currentUser = localStorage.getItem("currentUser");
+
+function getUsers() {
+  return JSON.parse(localStorage.getItem("users") || "{}");
+}
+
+function saveUsers(users) {
+  localStorage.setItem("users", JSON.stringify(users));
+}
+
+function login() {
+  const u = username.value.trim();
+  const p = passcode.value.trim();
+  if (!u || !p) return alert("Enter username and passcode");
+
+  const users = getUsers();
+
+  if (!users[u]) {
+    users[u] = { passcode: p, balance: 0, transactions: [] };
+  } else if (users[u].passcode !== p) {
+    return alert("Wrong passcode");
+  }
+
+  saveUsers(users);
+  localStorage.setItem("currentUser", u);
+  currentUser = u;
+  loadApp();
+}
+
+function loadApp() {
+  auth.classList.add("hidden");
+  app.classList.remove("hidden");
+  userDisplay.textContent = currentUser;
+  render();
+}
+
+function logout() {
+  localStorage.removeItem("currentUser");
+  currentUser = null;
+  app.classList.add("hidden");
+  auth.classList.remove("hidden");
+}
+
+function addTransaction() {
+  const users = getUsers();
+  const amt = parseFloat(amount.value);
+  if (isNaN(amt)) return alert("Enter a valid amount");
+
+  users[currentUser].balance += amt;
+  users[currentUser].transactions.push({
+    date: date.value || new Date().toISOString().split("T")[0],
+    type: type.value,
+    amount: amt.toFixed(2),
+    description: description.value || "-"
+  });
+
+  saveUsers(users);
+  amount.value = "";
+  description.value = "";
+  render();
+}
+
+function render() {
+  const users = getUsers();
+  const user = users[currentUser];
+
+  balance.textContent = user.balance.toFixed(2);
+  history.innerHTML = "";
+
+  user.transactions.forEach(t => {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${t.date}</td>
+      <td>${t.type}</td>
+      <td>$${t.amount}</td>
+      <td>${t.description}</td>
+    `;
+    history.appendChild(row);
+  });
+}
+
+// Auto-login on refresh
+if (currentUser) {
+  loadApp();
+}
+</script>
